@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   MapContainer,
   TileLayer,
@@ -13,6 +13,15 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { wisataSolo, kategoriConfig, WisataSpot } from "@/data/wisata-solo";
 
+const categoryIcons: Record<WisataSpot["kategori"], string> = {
+  sejarah: "🏛️",
+  alam: "🌳",
+  budaya: "🎨",
+  kuliner: "🍜",
+  religi: "🕌",
+  belanja: "🛍️",
+};
+
 // Fix default marker icon issue in Next.js
 delete (L.Icon.Default.prototype as unknown as Record<string, unknown>)._getIconUrl;
 L.Icon.Default.mergeOptions({
@@ -21,24 +30,11 @@ L.Icon.Default.mergeOptions({
   shadowUrl: "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-shadow.png",
 });
 
-function createCustomIcon(kategori: WisataSpot["kategori"]) {
+function createCustomIcon(kategori: WisataSpot["kategori"], selected: boolean, pulse: number) {
   const config = kategoriConfig[kategori];
   return L.divIcon({
-    html: `<div style="
-      background: ${config.warna};
-      width: 36px;
-      height: 36px;
-      border-radius: 50% 50% 50% 0;
-      transform: rotate(-45deg);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      border: 3px solid white;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.3);
-    ">
-      <span style="transform: rotate(45deg); font-size: 16px;">${config.icon}</span>
-    </div>`,
-    className: "custom-marker",
+    html: `<div class="pin-bounce" data-pulse="${selected ? pulse : "idle"}"><div class="pin-marker" style="background:${config.warna};width:36px;height:36px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);display:flex;align-items:center;justify-content:center;border:3px solid ${selected ? "#4F795B" : "white"};box-shadow:${selected ? "0 0 0 4px rgba(79,121,91,.18),0 4px 12px rgba(30,36,32,.32)" : "0 3px 10px rgba(30,36,32,.28)"}"><span style="transform:rotate(45deg);font-size:16px">${categoryIcons[kategori]}</span></div></div>`,
+    className: `custom-marker${selected ? " custom-marker-selected" : ""}`,
     iconSize: [36, 36],
     iconAnchor: [18, 36],
     popupAnchor: [0, -36],
@@ -48,171 +44,190 @@ function createCustomIcon(kategori: WisataSpot["kategori"]) {
 function FlyToLocation({ center }: { center: [number, number] | null }) {
   const map = useMap();
   useEffect(() => {
-    if (center) {
-      map.flyTo(center, 16, { duration: 1.5 });
-    }
+    if (center) map.flyTo(center, 16, { duration: 1.5 });
   }, [center, map]);
   return null;
+}
+
+function SearchIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="h-[18px] w-[18px]">
+      <circle cx="10.8" cy="10.8" r="6.8" stroke="currentColor" strokeWidth="1.8" />
+      <path d="m16 16 4.2 4.2" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function CloseIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="h-[18px] w-[18px]">
+      <path d="m6 6 12 12M18 6 6 18" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+    </svg>
+  );
 }
 
 export default function MapComponent() {
   const [activeKategori, setActiveKategori] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedSpot, setSelectedSpot] = useState<WisataSpot | null>(null);
+  const [selectionPulse, setSelectionPulse] = useState(0);
   const [flyTo, setFlyTo] = useState<[number, number] | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(true);
 
   const filteredSpots = wisataSolo.filter((spot) => {
     const matchKategori = !activeKategori || spot.kategori === activeKategori;
+    const query = searchQuery.trim().toLowerCase();
     const matchSearch =
-      !searchQuery ||
-      spot.nama.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      spot.deskripsi.toLowerCase().includes(searchQuery.toLowerCase());
+      !query ||
+      spot.nama.toLowerCase().includes(query) ||
+      spot.deskripsi.toLowerCase().includes(query);
     return matchKategori && matchSearch;
   });
 
-  const handleSpotClick = (spot: WisataSpot) => {
+  const markerIcons = useMemo(
+    () => new Map(wisataSolo.map((spot) => [
+      spot.id,
+      createCustomIcon(spot.kategori, selectedSpot?.id === spot.id, selectionPulse),
+    ] as const)),
+    [selectedSpot?.id, selectionPulse],
+  );
+
+  const handleSpotClick = (spot: WisataSpot, shouldFly = true) => {
     setSelectedSpot(spot);
-    setFlyTo([spot.lat, spot.lng]);
+    setSelectionPulse((pulse) => pulse + 1);
+    if (shouldFly) setFlyTo([spot.lat, spot.lng]);
   };
 
   return (
-    <div className="h-screen w-full flex relative">
+    <main className="relative flex h-screen w-full overflow-hidden bg-[#F4F5F4]">
       {/* Sidebar */}
-      <div
-        className={`absolute top-0 left-0 h-full z-[1000] transition-transform duration-300 ${
-          sidebarOpen ? "translate-x-0" : "-translate-x-full"
-        }`}
-        style={{ width: "380px" }}
+      <aside
+        className={`absolute left-0 top-0 z-[1000] h-full transition-transform duration-300 ${sidebarOpen ? "translate-x-0" : "-translate-x-full"}`}
+        style={{ width: "min(390px, 100vw)" }}
+        aria-label="Pencarian dan daftar wisata"
       >
-        <div className="h-full bg-white shadow-2xl flex flex-col overflow-hidden">
-          {/* Header */}
-          <div className="bg-gradient-to-r from-blue-600 to-indigo-700 p-5 text-white">
-            <div className="flex items-center justify-between mb-3">
-              <h1 className="text-xl font-bold flex items-center gap-2">
-                🗺️ Wisata Solo
-              </h1>
+        <div className="flex h-full flex-col overflow-hidden border-r border-[#E2E5E3] bg-[#F4F5F4] shadow-[8px_0_30px_rgba(30,36,32,0.08)]">
+          <header className="border-b border-[#E2E5E3] bg-white p-5">
+            <div className="mb-1 flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <span className="grid h-11 w-11 place-items-center rounded-2xl bg-[#E9F0EB] text-2xl" aria-hidden="true">🗺️</span>
+                <div>
+                  <p className="text-[10px] font-bold uppercase tracking-[0.17em] text-[#4F795B]">Panduan kota</p>
+                  <h1 className="mt-1 text-xl font-extrabold tracking-[-0.04em] text-[#1E2420]">Wisata Solo</h1>
+                </div>
+              </div>
               <button
+                type="button"
                 onClick={() => setSidebarOpen(false)}
-                className="p-1 hover:bg-white/20 rounded-lg transition"
+                aria-label="Tutup panel daftar wisata"
+                className="grid h-9 w-9 place-items-center rounded-xl text-[#5C6660] transition hover:bg-[#F4F5F4] hover:text-[#1E2420]"
               >
-                ✕
+                <CloseIcon />
               </button>
             </div>
-            <p className="text-blue-100 text-sm">
-              Jelajahi tempat wisata menarik di Kota Solo & sekitarnya
+            <p className="mt-2 max-w-[290px] text-[13px] leading-relaxed text-[#5C6660]">
+              Temukan tempat menarik, cerita, dan sudut terbaik di Kota Solo.
             </p>
-            {/* Search */}
-            <div className="mt-3 relative">
+
+            <label className="relative mt-4 flex h-12 items-center rounded-xl border border-[#E2E5E3] bg-white text-[#718078] shadow-sm transition focus-within:border-[#4F795B] focus-within:ring-4 focus-within:ring-[#4F795B]/10">
+              <span className="absolute left-3.5"><SearchIcon /></span>
               <input
-                type="text"
-                placeholder="🔍 Cari tempat wisata..."
+                type="search"
+                placeholder="Cari tempat wisata..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full px-4 py-2.5 rounded-xl bg-white/15 backdrop-blur text-white placeholder-blue-200 focus:outline-none focus:bg-white/25 text-sm border border-white/20"
+                className="h-full min-w-0 flex-1 bg-transparent py-2.5 pl-10 pr-4 text-sm text-[#1E2420] outline-none placeholder:text-[#98A19B]"
+                aria-label="Cari tempat wisata"
               />
+            </label>
+          </header>
+
+          <section className="border-b border-[#E2E5E3] bg-[#F4F5F4] px-5 py-3.5" aria-label="Filter kategori">
+            <div className="mb-3 flex items-center justify-between">
+              <h2 className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#5C6660]">Kategori</h2>
+              <span className="text-[11px] font-medium text-[#87918A]">Pilih untuk menyaring</span>
             </div>
-          </div>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => setActiveKategori(null)}
+                className={`rounded-full border px-3.5 py-1.5 text-[11px] font-semibold transition ${!activeKategori ? "border-[#4F795B] bg-[#4F795B] text-white shadow-sm" : "border-[#E2E5E3] bg-white text-[#5C6660] hover:border-[#B8C8BC] hover:bg-[#E9F0EB]"}`}
+              >
+                Semua <span className={!activeKategori ? "text-white/75" : "text-[#87918A]"}>({wisataSolo.length})</span>
+              </button>
+              {Object.entries(kategoriConfig).map(([key, config]) => {
+                const count = wisataSolo.filter((s) => s.kategori === key).length;
+                const active = activeKategori === key;
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => setActiveKategori(active ? null : key)}
+                    className={`rounded-full border px-3.5 py-1.5 text-[11px] font-semibold transition ${active ? "border-[#4F795B] bg-[#4F795B] text-white shadow-sm" : "border-[#E2E5E3] bg-white text-[#5C6660] hover:border-[#B8C8BC] hover:bg-[#E9F0EB]"}`}
+                  >
+                    <span aria-hidden="true">{categoryIcons[key as WisataSpot["kategori"]]} </span>{config.label} <span className={active ? "text-white/75" : "text-[#87918A]"}>({count})</span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
 
-          {/* Filter Kategori */}
-          <div className="p-3 border-b flex gap-2 flex-wrap">
-            <button
-              onClick={() => setActiveKategori(null)}
-              className={`px-3 py-1.5 rounded-full text-xs font-medium transition ${
-                !activeKategori
-                  ? "bg-blue-600 text-white"
-                  : "bg-gray-100 text-gray-600 hover:bg-gray-200"
-              }`}
-            >
-              Semua ({wisataSolo.length})
-            </button>
-            {Object.entries(kategoriConfig).map(([key, config]) => {
-              const count = wisataSolo.filter((s) => s.kategori === key).length;
-              return (
-                <button
-                  key={key}
-                  onClick={() =>
-                    setActiveKategori(activeKategori === key ? null : key)
-                  }
-                  className={`px-3 py-1.5 rounded-full text-xs font-medium transition ${
-                    activeKategori === key
-                      ? "text-white"
-                      : "bg-gray-100 text-gray-600 hover:bg-gray-200"
-                  }`}
-                  style={
-                    activeKategori === key
-                      ? { backgroundColor: config.warna }
-                      : {}
-                  }
-                >
-                  {config.icon} {config.label} ({count})
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Daftar Tempat */}
-          <div className="flex-1 overflow-y-auto">
+          <section className="flex-1 overflow-y-auto p-4" aria-label="Daftar tempat wisata">
             {filteredSpots.length === 0 ? (
-              <div className="p-8 text-center text-gray-400">
-                <p className="text-4xl mb-2">🔍</p>
-                <p>Tidak ada hasil ditemukan</p>
+              <div className="grid min-h-48 place-content-center justify-items-center gap-2 text-center text-[#7D8881]">
+                <span className="grid h-12 w-12 place-items-center rounded-2xl bg-white text-[#4F795B]"><SearchIcon /></span>
+                <p className="text-sm font-semibold text-[#1E2420]">Belum ada tempat yang cocok</p>
+                <p className="text-xs">Coba kata kunci atau kategori lain.</p>
               </div>
             ) : (
-              filteredSpots.map((spot) => (
-                <div
-                  key={spot.id}
-                  onClick={() => handleSpotClick(spot)}
-                  className={`p-4 border-b cursor-pointer transition hover:bg-blue-50 ${
-                    selectedSpot?.id === spot.id ? "bg-blue-50 border-l-4 border-l-blue-600" : ""
-                  }`}
-                >
-                  <div className="flex items-start gap-3">
-                    <span className="text-2xl">{spot.gambar}</span>
-                    <div className="flex-1 min-w-0">
-                      <h3 className="font-semibold text-gray-800 text-sm leading-tight">
-                        {spot.nama}
-                      </h3>
-                      <p className="text-xs text-gray-500 mt-1 line-clamp-2">
-                        {spot.deskripsi}
-                      </p>
-                      <div className="flex items-center gap-2 mt-2">
-                        <span
-                          className="text-xs px-2 py-0.5 rounded-full text-white"
-                          style={{
-                            backgroundColor:
-                              kategoriConfig[spot.kategori].warna,
-                          }}
-                        >
-                          {kategoriConfig[spot.kategori].label}
+              <div className="space-y-3">
+                {filteredSpots.map((spot) => {
+                  const selected = selectedSpot?.id === spot.id;
+                  return (
+                    <button
+                      key={spot.id}
+                      type="button"
+                      onClick={() => handleSpotClick(spot)}
+                      aria-pressed={selected}
+                      className={`group w-full rounded-xl border p-4 text-left shadow-sm transition duration-200 hover:-translate-y-px hover:shadow-md ${selected ? "border-[#B9CCBE] bg-[#E9F0EB] ring-1 ring-[#4F795B]/10" : "border-[#E2E5E3] bg-white hover:border-[#C9D6CC] hover:bg-[#FCFDFC]"}`}
+                    >
+                      <div className="flex items-start gap-3">
+                        <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl text-[25px] transition ${selected ? "bg-white" : "bg-[#F4F5F4] group-hover:bg-[#E9F0EB]"}`} aria-hidden="true">{categoryIcons[spot.kategori]}</span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-[13px] font-bold leading-relaxed text-[#1E2420]">{spot.nama}</span>
+                          <span className="mt-1.5 block line-clamp-2 text-[11px] leading-relaxed text-[#68736C]">{spot.deskripsi}</span>
+                          <span className="mt-3 inline-flex rounded-full bg-[#E9F0EB] px-2.5 py-1 text-[10px] font-semibold text-[#3D6147]">
+                            {categoryIcons[spot.kategori]} {kategoriConfig[spot.kategori].label}
+                          </span>
                         </span>
+                        <span className="mt-1 text-[#A3ADA6] transition group-hover:translate-x-0.5 group-hover:text-[#4F795B]" aria-hidden="true">›</span>
                       </div>
-                    </div>
-                  </div>
-                </div>
-              ))
+                    </button>
+                  );
+                })}
+              </div>
             )}
-          </div>
+          </section>
 
-          {/* Footer */}
-          <div className="p-3 border-t bg-gray-50 text-center text-xs text-gray-400">
-            Menampilkan {filteredSpots.length} dari {wisataSolo.length} tempat wisata
-          </div>
+          <footer className="border-t border-[#E2E5E3] bg-white px-5 py-3.5 text-center text-[11px] font-medium text-[#7D8881]">
+            Menampilkan <span className="font-bold text-[#3D6147]">{filteredSpots.length}</span> dari {wisataSolo.length} tempat wisata
+          </footer>
         </div>
-      </div>
+      </aside>
 
-      {/* Toggle Sidebar Button */}
       {!sidebarOpen && (
         <button
+          type="button"
           onClick={() => setSidebarOpen(true)}
-          className="absolute top-4 left-4 z-[1000] bg-white p-3 rounded-xl shadow-lg hover:shadow-xl transition text-lg"
+          aria-label="Buka daftar wisata"
+          className="absolute left-4 top-4 z-[1000] grid h-12 w-12 place-items-center rounded-2xl border border-[#E2E5E3] bg-white text-xl text-[#3D6147] shadow-lg transition hover:-translate-y-0.5 hover:shadow-xl"
         >
           ☰
         </button>
       )}
 
       {/* Map */}
-      <div className="flex-1">
+      <div className="h-full w-full">
         <MapContainer
           center={[-7.5755, 110.8254]}
           zoom={13}
@@ -230,42 +245,23 @@ export default function MapComponent() {
             <Marker
               key={spot.id}
               position={[spot.lat, spot.lng]}
-              icon={createCustomIcon(spot.kategori)}
-              eventHandlers={{
-                click: () => setSelectedSpot(spot),
-              }}
+              icon={markerIcons.get(spot.id)!}
+              eventHandlers={{ click: () => handleSpotClick(spot, false) }}
             >
               <Popup maxWidth={300} className="custom-popup">
-                <div className="p-1">
-                  <div className="flex items-center gap-2 mb-2">
-                    <span className="text-2xl">{spot.gambar}</span>
-                    <h3 className="font-bold text-gray-800 text-base leading-tight">
-                      {spot.nama}
-                    </h3>
+                <div>
+                  <div className="mb-4 flex items-center gap-3">
+                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#E9F0EB] text-2xl" aria-hidden="true">{categoryIcons[spot.kategori]}</span>
+                    <h3 className="text-[14px] font-bold leading-tight text-[#1E2420]">{spot.nama}</h3>
                   </div>
-                  <p className="text-sm text-gray-600 mb-3">
-                    {spot.deskripsi}
-                  </p>
-                  <div className="space-y-1.5 text-xs text-gray-500">
-                    <p className="flex items-center gap-1.5">
-                      📍 {spot.alamat}
-                    </p>
-                    {spot.jam_buka && (
-                      <p className="flex items-center gap-1.5">
-                        🕐 {spot.jam_buka}
-                      </p>
-                    )}
+                  <p className="mb-4 text-[11px] leading-relaxed text-[#5C6660]">{spot.deskripsi}</p>
+                  <div className="space-y-2.5 border-t border-[#E2E5E3] pt-3 text-[10px] leading-relaxed text-[#5C6660]">
+                    <p className="flex items-start gap-2"><span aria-hidden="true">📍</span><span>{spot.alamat}</span></p>
+                    {spot.jam_buka && <p className="flex items-start gap-2"><span aria-hidden="true">🕐</span><span>{spot.jam_buka}</span></p>}
                   </div>
-                  <div className="mt-3">
-                    <span
-                      className="text-xs px-3 py-1 rounded-full text-white inline-block"
-                      style={{
-                        backgroundColor: kategoriConfig[spot.kategori].warna,
-                      }}
-                    >
-                      {kategoriConfig[spot.kategori].label}
-                    </span>
-                  </div>
+                  <span className="mt-3 inline-flex rounded-full bg-[#E9F0EB] px-2.5 py-1 text-[10px] font-semibold text-[#3D6147]">
+                    {categoryIcons[spot.kategori]} {kategoriConfig[spot.kategori].label}
+                  </span>
                 </div>
               </Popup>
             </Marker>
@@ -273,48 +269,41 @@ export default function MapComponent() {
         </MapContainer>
       </div>
 
-      {/* Selected Spot Detail Panel (Bottom) */}
+      {/* Selected spot detail */}
       {selectedSpot && (
-        <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-[1000] bg-white rounded-2xl shadow-2xl p-5 max-w-lg w-[90%] border">
+        <section className="absolute bottom-5 left-4 right-4 z-[1000] mx-auto w-auto max-w-[540px] rounded-2xl border border-[#E2E5E3] bg-white p-5 shadow-[0_16px_48px_rgba(30,36,32,0.18)] sm:bottom-7" aria-label={`Detail ${selectedSpot.nama}`}>
           <button
+            type="button"
             onClick={() => setSelectedSpot(null)}
-            className="absolute top-3 right-3 text-gray-400 hover:text-gray-600 text-lg"
+            aria-label="Tutup detail tempat"
+            className="absolute right-3 top-3 grid h-8 w-8 place-items-center rounded-lg text-[#7D8881] transition hover:bg-[#F4F5F4] hover:text-[#1E2420]"
           >
-            ✕
+            <CloseIcon />
           </button>
-          <div className="flex items-start gap-3">
-            <span className="text-4xl">{selectedSpot.gambar}</span>
-            <div>
-              <h2 className="font-bold text-lg text-gray-800">
-                {selectedSpot.nama}
-              </h2>
-              <span
-                className="text-xs px-2 py-0.5 rounded-full text-white inline-block mt-1"
-                style={{
-                  backgroundColor:
-                    kategoriConfig[selectedSpot.kategori].warna,
-                }}
-              >
-                {kategoriConfig[selectedSpot.kategori].label}
+          <div className="flex items-start gap-3.5 pr-8">
+            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-[#E9F0EB] text-[27px]" aria-hidden="true">{categoryIcons[selectedSpot.kategori]}</span>
+            <div className="min-w-0 pt-0.5">
+              <h2 className="text-[16px] font-extrabold leading-relaxed tracking-[-0.025em] text-[#1E2420] sm:text-lg">{selectedSpot.nama}</h2>
+              <span className="mt-1.5 inline-flex rounded-full bg-[#E9F0EB] px-2.5 py-1 text-[10px] font-semibold text-[#3D6147]">
+                {categoryIcons[selectedSpot.kategori]} {kategoriConfig[selectedSpot.kategori].label}
               </span>
             </div>
           </div>
-          <p className="text-sm text-gray-600 mt-3">{selectedSpot.deskripsi}</p>
-          <div className="mt-3 space-y-1 text-sm text-gray-500">
-            <p>📍 {selectedSpot.alamat}</p>
-            {selectedSpot.jam_buka && <p>🕐 {selectedSpot.jam_buka}</p>}
+          <p className="mt-3 text-[12px] leading-relaxed text-[#5C6660]">{selectedSpot.deskripsi}</p>
+          <div className="mt-3 space-y-2 text-[11px] leading-relaxed text-[#5C6660]">
+            <p className="flex items-start gap-2"><span className="mt-px" aria-hidden="true">📍</span><span>{selectedSpot.alamat}</span></p>
+            {selectedSpot.jam_buka && <p className="flex items-start gap-2"><span className="mt-px" aria-hidden="true">🕐</span><span>{selectedSpot.jam_buka}</span></p>}
           </div>
           <a
             href={`https://www.google.com/maps?q=${selectedSpot.lat},${selectedSpot.lng}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-4 inline-block bg-blue-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-blue-700 transition"
+            className="mt-4 inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-[#4F795B] px-4 py-2.5 text-[12px] font-bold text-white shadow-sm transition hover:bg-[#3D6147] focus-visible:outline-white"
           >
-            🧭 Buka di Google Maps
+            <span aria-hidden="true">↗</span> Buka di Google Maps
           </a>
-        </div>
+        </section>
       )}
-    </div>
+    </main>
   );
 }
-
