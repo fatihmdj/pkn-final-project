@@ -1,9 +1,17 @@
 @import "tailwindcss";
 
-/* Remove default body margin */
+:root {
+  --background: #f4f5f4;
+  --surface: #ffffff;
+  --border: #e2e5e3;
+  --primary: #4f795b;
+  --primary-hover: #3d6147;
+  --primary-soft: #e9f0eb;
+  --ink: #1e2420;
+  --muted: #5c6660;
+}
+
 * {
-  margin: 0;
-  padding: 0;
   box-sizing: border-box;
 }
 
@@ -11,60 +19,134 @@ html,
 body {
   height: 100%;
   overflow: hidden;
+  background: var(--background);
+  color: var(--ink);
 }
 
-/* Custom marker styling */
+button,
+input {
+  font: inherit;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible {
+  outline: 3px solid rgb(79 121 91 / 35%);
+  outline-offset: 2px;
+}
+
+.loading-screen {
+  height: 100vh;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 14px;
+  background: var(--background);
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.loading-mark {
+  display: grid;
+  width: 54px;
+  height: 54px;
+  place-items: center;
+  border-radius: 18px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-size: 32px;
+  animation: loading-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes loading-pulse {
+  50% { transform: scale(.92); opacity: .7; }
+}
+
+/* Leaflet marker and popup */
 .custom-marker {
   background: transparent !important;
   border: none !important;
 }
 
-/* Popup styling */
+.custom-marker-selected .pin-marker {
+  border: 4px solid #4f795b !important;
+  box-shadow: 0 0 0 4px rgb(79 121 91 / 18%), 0 4px 12px rgb(30 36 32 / 32%) !important;
+}
+
+.custom-marker-selected .pin-bounce {
+  animation-name: pin-single-bounce;
+  animation-duration: 620ms;
+  animation-timing-function: cubic-bezier(.28, .84, .42, 1);
+  animation-iteration-count: 1;
+}
+
+@keyframes pin-single-bounce {
+  0% { transform: translateY(0); }
+  35% { transform: translateY(-15px); }
+  58% { transform: translateY(0); }
+  76% { transform: translateY(-5px); }
+  100% { transform: translateY(0); }
+}
+
 .leaflet-popup-content-wrapper {
-  border-radius: 16px !important;
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.12) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 18px !important;
+  box-shadow: 0 12px 36px rgb(30 36 32 / 16%) !important;
   padding: 0 !important;
 }
 
 .leaflet-popup-content {
-  margin: 12px 16px !important;
-  font-family: var(--font-geist-sans), system-ui, sans-serif !important;
+  width: min(300px, calc(100vw - 88px)) !important;
+  margin: 0 !important;
+  padding: 14px 16px !important;
+  box-sizing: border-box !important;
+  color: var(--ink);
+  font-family: var(--font-jakarta-sans), system-ui, sans-serif !important;
 }
 
+.leaflet-popup-tip-container { width: 24px; height: 12px; }
 .leaflet-popup-tip {
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1) !important;
+  box-shadow: 0 4px 12px rgb(30 36 32 / 10%) !important;
 }
 
-/* Zoom control styling */
 .leaflet-control-zoom a {
-  border-radius: 8px !important;
-  width: 36px !important;
-  height: 36px !important;
-  line-height: 36px !important;
-  font-size: 18px !important;
+  width: 38px !important;
+  height: 38px !important;
+  line-height: 38px !important;
+  border-color: var(--border) !important;
+  color: var(--ink) !important;
+  font-family: var(--font-jakarta-sans), sans-serif !important;
+}
+
+.leaflet-control-zoom a:hover {
+  background: var(--primary-soft) !important;
+  color: var(--primary) !important;
 }
 
 .leaflet-control-zoom {
-  border: none !important;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.15) !important;
-  border-radius: 12px !important;
   overflow: hidden;
+  border: 1px solid var(--border) !important;
+  border-radius: 13px !important;
+  box-shadow: 0 5px 18px rgb(30 36 32 / 13%) !important;
 }
 
-/* Scrollbar styling */
-::-webkit-scrollbar {
-  width: 6px;
+.leaflet-control-attribution {
+  border-radius: 8px 0 0 0;
+  background: rgb(255 255 255 / 88%) !important;
+  color: var(--muted) !important;
 }
 
-::-webkit-scrollbar-track {
-  background: transparent;
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #c9d0cb; border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: #aab5ad; }
+
+@media (max-width: 640px) {
+  .leaflet-control-zoom { margin: 0 12px 24px 0 !important; }
+  .leaflet-control-attribution { font-size: 9px !important; }
 }
 
-::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
-  border-radius: 3px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+@media (prefers-reduced-motion: reduce) {
+  .custom-marker-selected .pin-bounce { animation-duration: 1ms; }
 }

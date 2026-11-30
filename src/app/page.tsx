@@ -13,11 +13,9 @@ export default function Home() {
 
   if (!MapComponent) {
     return (
-      <div className="h-screen w-full flex items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100">
-        <div className="text-center">
-          <div className="animate-spin text-5xl mb-4">🗺️</div>
-          <p className="text-gray-600 text-lg font-medium">Memuat Peta Wisata Solo...</p>
-        </div>
+      <div className="loading-screen">
+        <div className="loading-mark" aria-hidden="true">⌖</div>
+        <p>Menyiapkan peta wisata Solo...</p>
       </div>
     );
   }
