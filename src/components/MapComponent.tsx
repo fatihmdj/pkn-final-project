@@ -209,8 +209,16 @@ export default function MapComponent() {
             )}
           </section>
 
-          <footer className="border-t border-[#E2E5E3] bg-white px-5 py-3.5 text-center text-[11px] font-medium text-[#7D8881]">
-            Menampilkan <span className="font-bold text-[#3D6147]">{filteredSpots.length}</span> dari {wisataSolo.length} tempat wisata
+          <footer className="border-t border-[#E2E5E3] bg-white px-5 py-3.5 space-y-3">
+            <p className="text-center text-[11px] font-medium text-[#7D8881]">
+              Menampilkan <span className="font-bold text-[#3D6147]">{filteredSpots.length}</span> dari {wisataSolo.length} tempat wisata
+            </p>
+            <a
+              href="/usulan"
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#4F795B] py-2.5 text-xs font-bold text-white transition hover:bg-[#3D6147]"
+            >
+              <span></span> Usulkan Wisata
+            </a>
           </footer>
         </div>
       </aside>
@@ -249,9 +257,17 @@ export default function MapComponent() {
             >
               <Popup maxWidth={300} className="custom-popup">
                 <div className="p-1">
-                  <div className="mb-3 flex items-center gap-3">
+                  <div className="relative mb-2.5 h-28 w-full overflow-hidden rounded-xl bg-[#E9F0EB]">
+                    <img
+                      src={spot.foto ?? "/images/placeholder.svg"}
+                      alt={spot.nama}
+                      className="h-full w-full object-cover"
+                      loading="lazy"
+                    />
+                  </div>
+                  <div className="mb-2 flex items-center gap-2">
                     <span
-                      className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#E9F0EB] text-2xl"
+                      className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[#E9F0EB] text-lg"
                       aria-hidden="true"
                     >
                       {categoryIcons[spot.kategori]}
@@ -276,19 +292,19 @@ export default function MapComponent() {
                     )}
                   </div>
                   <div className="mt-3 flex flex-wrap gap-2">
-                    <a
+                    {/* <a
                       href={`https://www.google.com/maps?q=${spot.lat},${spot.lng}`}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-1.5 rounded-lg bg-[#4F795B] px-3 py-1.5 text-xs font-bold text-white transition hover:bg-[#3D6147]"
                     >
-                      ↗ Google Maps
-                    </a>
+                      Google Maps
+                    </a> */}
                     <Link
                       href={`/wisata/${spot.id}`}
                       className="inline-flex items-center gap-1.5 rounded-lg bg-[#E9F0EB] px-3 py-1.5 text-xs font-bold text-[#3D6147] transition hover:bg-[#d8e5dc]"
                     >
-                      📄 Detail Wisata
+                      Detail Wisata
                     </Link>
                   </div>
                 </div>
@@ -330,13 +346,13 @@ export default function MapComponent() {
               rel="noopener noreferrer"
               className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-[#4F795B] px-4 py-2.5 text-[12px] font-bold text-white shadow-sm transition hover:bg-[#3D6147] focus-visible:outline-white"
             >
-              <span aria-hidden="true">↗</span> Buka di Google Maps
+              Buka di Google Maps
             </a>
             <Link
               href={`/wisata/${selectedSpot.id}`}
               className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-[#E9F0EB] px-4 py-2.5 text-[12px] font-bold text-[#3D6147] transition hover:bg-[#d8e5dc]"
             >
-              📄 Detail Wisata
+              Detail Wisata
             </Link>
           </div>
         </section>
