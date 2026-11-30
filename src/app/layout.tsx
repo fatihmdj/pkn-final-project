@@ -1,22 +1,19 @@
-import type { Metadata } from "next";
-import { Plus_Jakarta_Sans } from "next/font/google";
-import "./globals.css";
-
-const jakartaSans = Plus_Jakarta_Sans({
-  variable: "--font-jakarta-sans",
-  subsets: ["latin"],
-});
+import '@/app/globals.css';
+import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: "Peta Wisata Solo - Jelajahi Kota Solo",
-  description:
-    "Peta interaktif wisata Kota Solo (Surakarta). Temukan tempat sejarah, budaya, kuliner, alam, dan belanja di Solo.",
+  title: 'Peta Wisata Solo',
+  description: 'Interactive map of tourism spots in Solo',
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   return (
-    <html lang="id" className={`${jakartaSans.variable} h-full antialiased`}>
-      <body className="min-h-full flex flex-col font-[family-name:var(--font-jakarta-sans)]">
+    <html lang="id" className="h-full">
+      <body className="h-full bg-gray-100 text-gray-900 antialiased">
         {children}
       </body>
     </html>

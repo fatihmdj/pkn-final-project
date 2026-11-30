@@ -7,11 +7,11 @@ import {
   Marker,
   Popup,
   useMap,
-  ZoomControl,
 } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { wisataSolo, kategoriConfig, WisataSpot } from "@/data/wisata-solo";
+import Link from "next/link";
 
 const categoryIcons: Record<WisataSpot["kategori"], string> = {
   sejarah: "🏛️",
@@ -232,9 +232,8 @@ export default function MapComponent() {
           center={[-7.5755, 110.8254]}
           zoom={13}
           style={{ height: "100%", width: "100%" }}
-          zoomControl={false}
+          zoomControl={true}
         >
-          <ZoomControl position="bottomright" />
           <TileLayer
             attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
             url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
@@ -249,19 +248,49 @@ export default function MapComponent() {
               eventHandlers={{ click: () => handleSpotClick(spot, false) }}
             >
               <Popup maxWidth={300} className="custom-popup">
-                <div>
-                  <div className="mb-4 flex items-center gap-3">
-                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#E9F0EB] text-2xl" aria-hidden="true">{categoryIcons[spot.kategori]}</span>
-                    <h3 className="text-[14px] font-bold leading-tight text-[#1E2420]">{spot.nama}</h3>
+                <div className="p-1">
+                  <div className="mb-3 flex items-center gap-3">
+                    <span
+                      className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#E9F0EB] text-2xl"
+                      aria-hidden="true"
+                    >
+                      {categoryIcons[spot.kategori]}
+                    </span>
+                    <h3 className="text-[14px] font-bold leading-tight text-[#1E2420]">
+                      {spot.nama}
+                    </h3>
                   </div>
-                  <p className="mb-4 text-[11px] leading-relaxed text-[#5C6660]">{spot.deskripsi}</p>
-                  <div className="space-y-2.5 border-t border-[#E2E5E3] pt-3 text-[10px] leading-relaxed text-[#5C6660]">
-                    <p className="flex items-start gap-2"><span aria-hidden="true">📍</span><span>{spot.alamat}</span></p>
-                    {spot.jam_buka && <p className="flex items-start gap-2"><span aria-hidden="true">🕐</span><span>{spot.jam_buka}</span></p>}
+                  <p className="mb-3 text-[12px] leading-relaxed text-[#5C6660]">
+                    {spot.deskripsi}
+                  </p>
+                  <div className="space-y-1.5 border-t border-[#E2E5E3] pt-2.5 text-[11px] leading-relaxed text-[#5C6660]">
+                    <p className="flex items-start gap-1.5">
+                      <span aria-hidden="true">📍</span>
+                      <span>{spot.alamat}</span>
+                    </p>
+                    {spot.jam_buka && (
+                      <p className="flex items-start gap-1.5">
+                        <span aria-hidden="true">🕐</span>
+                        <span>{spot.jam_buka}</span>
+                      </p>
+                    )}
                   </div>
-                  <span className="mt-3 inline-flex rounded-full bg-[#E9F0EB] px-2.5 py-1 text-[10px] font-semibold text-[#3D6147]">
-                    {categoryIcons[spot.kategori]} {kategoriConfig[spot.kategori].label}
-                  </span>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <a
+                      href={`https://www.google.com/maps?q=${spot.lat},${spot.lng}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#4F795B] px-3 py-1.5 text-xs font-bold text-white transition hover:bg-[#3D6147]"
+                    >
+                      ↗ Google Maps
+                    </a>
+                    <Link
+                      href={`/wisata/${spot.id}`}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#E9F0EB] px-3 py-1.5 text-xs font-bold text-[#3D6147] transition hover:bg-[#d8e5dc]"
+                    >
+                      📄 Detail Wisata
+                    </Link>
+                  </div>
                 </div>
               </Popup>
             </Marker>
@@ -294,14 +323,22 @@ export default function MapComponent() {
             <p className="flex items-start gap-2"><span className="mt-px" aria-hidden="true">📍</span><span>{selectedSpot.alamat}</span></p>
             {selectedSpot.jam_buka && <p className="flex items-start gap-2"><span className="mt-px" aria-hidden="true">🕐</span><span>{selectedSpot.jam_buka}</span></p>}
           </div>
-          <a
-            href={`https://www.google.com/maps?q=${selectedSpot.lat},${selectedSpot.lng}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-4 inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-[#4F795B] px-4 py-2.5 text-[12px] font-bold text-white shadow-sm transition hover:bg-[#3D6147] focus-visible:outline-white"
-          >
-            <span aria-hidden="true">↗</span> Buka di Google Maps
-          </a>
+          <div className="mt-4 flex flex-wrap gap-2.5">
+            <a
+              href={`https://www.google.com/maps?q=${selectedSpot.lat},${selectedSpot.lng}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-[#4F795B] px-4 py-2.5 text-[12px] font-bold text-white shadow-sm transition hover:bg-[#3D6147] focus-visible:outline-white"
+            >
+              <span aria-hidden="true">↗</span> Buka di Google Maps
+            </a>
+            <Link
+              href={`/wisata/${selectedSpot.id}`}
+              className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-[#E9F0EB] px-4 py-2.5 text-[12px] font-bold text-[#3D6147] transition hover:bg-[#d8e5dc]"
+            >
+              📄 Detail Wisata
+            </Link>
+          </div>
         </section>
       )}
     </main>
